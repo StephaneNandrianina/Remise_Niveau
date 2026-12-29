@@ -2,46 +2,85 @@
 require __DIR__ . '/inc/db.php';
 
 $pdo = connecter();
-$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+
+$q = trim($_GET['q'] ?? '');
+$etat = trim($_GET['etat'] ?? '');
+
+$sql = "SELECT * FROM equipements
+        WHERE designation LIKE :q";
+
+
+$params = [
+    ':q' => '%' . $q . '%'
+];
+
+if ($etat !== '') {
+    $sql .= " AND etat = :etat";
+    $params[':etat'] = $etat;
+}
+
+$sql .= " ORDER BY reference";
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+
+$equipements = $stmt->fetchAll();
+
+
+$titrePage = 'Équipements | Prêt de matériel';
+$pageActive = 'equipements';
+
+require __DIR__ . '/inc/header.php';
 ?>
 
 
-<!DOCTYPE html>
-<html lang="fr">
 
-<head>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="css/style.css" rel="stylesheet">
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Équipements | Prêt de matériel</title>
-</head>
-
-<body>
-    <header>
-        <h1> <a class="navbar-brand" href="index.php">Prêt de matériel</a> </h1>
-        <nav class="navbar navbar-expand-lg bg-body-tertiary">
-            <div class="container-fluid">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="menu">
-                    <div class="navbar-nav">
-                        <a class="nav-link active " aria-current="page" href="index.php">Accueil</a>
-                        <a class="nav-link" href="liste.php">Équipements</a>
-                        <a class="nav-link" href="formulaire.php">Nouveau prêt</a>
-                    </div>
-                </div>
-
-            </div>
-        </nav>
-    </header>
-
-    <main class="container my-5">
-        <section class="mb-4">
+<main class="container my-5">
+        <section class="col-md-4">
             <h2>Équipements</h2>
-            <div class="table-responsive"></div>
+
+            <form action="liste.php" method="GET" class="mb-4">
+    <div class = "row g-2">
+        <div class col-md-6>
+            <input type="search" name="q" class="form-control" placeholder="Rechercher un équipement..."
+                value="<?= e($q) ?>"
+            >
+        </div>
+
+        <div class="col-md-4">
+            <select name="etat" class="form-select">
+                <option value="">Tous les états</option>
+
+                <option value="Disponible"
+                    <?= $etat === 'Disponible' ? 'selected' : '' ?>>
+                    Disponible
+                </option>
+
+                <option value="Prêté"
+                    <?= $etat === 'Prêté' ? 'selected' : '' ?>>
+                    Prêté
+                </option>
+
+                <option value="En panne"
+                    <?= $etat === 'En panne' ? 'selected' : '' ?>>
+                    En panne
+                </option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary">
+                Rechercher
+            </button>
+        </div>
+        <div class="mt-2">
+            <a href="liste.php" class="btn btn-outline-secondary">
+                Réinitialiser
+            </a>
+        </div>    
+    </div>
+</form>
+
+            <div class="table-responsive">
             <table class="table table-striped table-hover align-middle">
                 <thead>
                     <tr>
@@ -55,7 +94,8 @@ $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetc
                     <?php if(empty($equipements)): ?>
                         <tr>
                             <td colspan="4" class="text-center text-muted" >
-                                Aucun équipements
+                                Aucun équipements trouvé pour:
+                                <?= e($q) ?>
                             </td>
                         </tr>
                     <?php else: ?>  
@@ -94,11 +134,7 @@ $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetc
             </div>
         </section>
     </main>
-    <footer class="container my-4 text-center text-muted">
-        <p>© 2026 ITUniversity</p>
-    </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<?php
 
-</body>
-
-</html>
+    require __DIR__ . '/inc/footer.php';
+?>
